@@ -8,10 +8,11 @@ import {
   UserIcon,
 } from "@heroicons/react/16/solid";
 import { InboxIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
-import { Form } from "react-router";
+import { Form, type LoaderFunctionArgs } from "react-router";
 
 import { Avatar } from "~/components/avatar";
 import { Button } from "~/components/button";
+import { Divider } from "~/components/divider";
 import {
   Dropdown,
   DropdownButton,
@@ -41,6 +42,9 @@ import {
 import { StackedLayout } from "~/components/stacked-layout";
 import { Text } from "~/components/text";
 import { Logo } from "~/logo";
+import { getDeckListItems } from "~/models/deck.server";
+import { requireUserId } from "~/session.server";
+import { useUser } from "~/utils";
 
 export function meta() {
   return [
@@ -57,7 +61,15 @@ const navItems = [
   { label: "Settings", url: "/settings" },
 ];
 
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const userId = await requireUserId(request);
+  const deckListItems = await getDeckListItems({ userId });
+  return { deckListItems };
+};
+
 export default function Example() {
+  const user = useUser();
+
   return (
     <StackedLayout
       navbar={
@@ -128,19 +140,8 @@ export default function Example() {
         </Sidebar>
       }
     >
-      <div className="space-y-2">
-        <Heading>Another Flashcard app?</Heading>
-        <Text>Yes!</Text>
-        <Text>
-          But this one is different. I promise. No AI Slop. No garbage. No million reviews due a
-          day.
-        </Text>
-        <Text>
-          Choose from a selection of quality decks, written by experts for national curricula. Or
-          create your own, and get paid if people use them.
-        </Text>
-        <Text>Welcome to a flashcard app you actually want to use.</Text>
-      </div>
+      <Heading>Jump back in</Heading>
+      <Divider className="mt-6" />
     </StackedLayout>
   );
 }
