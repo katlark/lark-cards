@@ -8,6 +8,7 @@ import {
   UserIcon,
 } from "@heroicons/react/16/solid";
 import { InboxIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
+import { Form } from "react-router";
 
 import { Avatar } from "~/components/avatar";
 import { Button } from "~/components/button";
@@ -103,6 +104,7 @@ export default function Example() {
                   <DropdownLabel>Share feedback</DropdownLabel>
                 </DropdownItem>
                 <DropdownDivider />
+
                 <DropdownItem href="/logout">
                   <ArrowRightStartOnRectangleIcon />
                   <DropdownLabel>Sign out</DropdownLabel>
