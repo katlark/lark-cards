@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", serif;
+  --font-sans: "Geist", serif;
   --font-sans--font-feature-settings: "cv11";
+}
+
+html {
+  font-optical-sizing: auto;
 }
