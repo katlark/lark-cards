@@ -1,4 +1,7 @@
+.env
+.git
 .react-router
 build
+dev.db
 node_modules
 README.md
