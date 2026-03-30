@@ -11,6 +11,7 @@ import { Input } from "~/components/input";
 import { Strong, Text, TextLink } from "~/components/text";
 import { Logo } from "~/logo";
 import { verifyLogin } from "~/models/user.server";
+import { recordAuthEvent } from "~/request-metadata.server";
 import { createUserSession, getUserId } from "~/session.server";
 import { safeRedirect, validateEmail } from "~/utils";
 
@@ -47,6 +48,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       { status: 400 },
     );
   }
+
+  await recordAuthEvent({ request, userId: user.id, kind: "login" });
 
   return createUserSession({
     redirectTo,

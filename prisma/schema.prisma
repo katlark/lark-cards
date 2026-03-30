@@ -19,6 +19,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  authEvents AuthEvent[]
   password Password?
   decks    Deck[]
 }
@@ -39,4 +40,23 @@ model Deck {
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   userId String
+}
+
+model AuthEvent {
+  id        String   @id @default(cuid())
+  kind      String
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId String
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model IpCountryCache {
+  ipAddress   String   @id
+  countryCode String?
+  lookedUpAt  DateTime @default(now())
 }

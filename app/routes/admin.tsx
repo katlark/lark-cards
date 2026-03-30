@@ -12,7 +12,9 @@ import { Divider } from "~/components/divider";
 import { Heading, Subheading } from "~/components/heading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/table";
 import { Text } from "~/components/text";
+import { getCountryEmoji } from "~/country-emoji";
 import { prisma } from "~/db.server";
+import { getCountryInfoMap } from "~/ip-country.server";
 
 export function meta() {
   return [{ title: "Admin | Lark Cards" }];
@@ -21,7 +23,7 @@ export function meta() {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const adminUser = await requireAdmin(request);
 
-  const [userCount, deckCount, users, decks] = await Promise.all([
+  const [userCount, deckCount, users, decks, authEvents] = await Promise.all([
     prisma.user.count(),
     prisma.deck.count(),
     prisma.user.findMany({
@@ -45,7 +47,20 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         user: { select: { email: true } },
       },
     }),
+    prisma.authEvent.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: {
+        id: true,
+        kind: true,
+        ipAddress: true,
+        createdAt: true,
+        user: { select: { email: true } },
+      },
+    }),
   ]);
+
+  const countryByIp = await getCountryInfoMap(authEvents.map((event) => event.ipAddress));
 
   return {
     adminUser: adminUser.email,
@@ -53,6 +68,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     deckCount,
     users,
     decks,
+    authEvents: authEvents.map((event) => {
+      const country = event.ipAddress ? countryByIp.get(event.ipAddress) : undefined;
+
+      return {
+        ...event,
+        countryCode: country?.countryCode ?? null,
+        countryName: country?.countryName ?? null,
+      };
+    }),
   };
 };
 
@@ -68,7 +92,7 @@ export default function AdminRoute({
 }: {
   loaderData: Awaited<ReturnType<typeof loader>>;
 }) {
-  const { adminUser, userCount, deckCount, users, decks } = loaderData;
+  const { adminUser, userCount, deckCount, users, decks, authEvents } = loaderData;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -160,6 +184,57 @@ export default function AdminRoute({
                   <TableCell>{deck.user.email}</TableCell>
                   <TableCell>{formatDate(deck.createdAt)}</TableCell>
                   <TableCell>{formatDate(deck.updatedAt)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <Subheading>Recent auth events</Subheading>
+            <Text className="mt-1">
+              Recent sign-ins and sign-ups with country estimated from the stored client IP.
+            </Text>
+          </div>
+        </div>
+        <div className="mt-4">
+          <Table bleed grid striped>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Type</TableHeader>
+                <TableHeader>User</TableHeader>
+                <TableHeader>Country</TableHeader>
+                <TableHeader>IP</TableHeader>
+                <TableHeader>When</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {authEvents.map((event) => (
+                <TableRow key={event.id}>
+                  <TableCell>
+                    <Badge color={event.kind === "signup" ? "emerald" : "sky"}>
+                      {event.kind}
+                      {getCountryEmoji("GB")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{event.user.email}</TableCell>
+                  <TableCell>
+                    {event.countryCode ? (
+                      <div className="flex items-center gap-2">
+                        <span aria-hidden="true" className="text-xl leading-none">
+                          {getCountryEmoji(event.countryCode) ?? "🏳️"}
+                        </span>
+                        <span>{event.countryName ?? event.countryCode}</span>
+                      </div>
+                    ) : (
+                      "Unknown"
+                    )}
+                  </TableCell>
+                  <TableCell>{event.ipAddress ?? "Unknown"}</TableCell>
+                  <TableCell>{formatDate(event.createdAt)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

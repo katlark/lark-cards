@@ -12,6 +12,7 @@ import { Select } from "~/components/select";
 import { Strong, Text, TextLink } from "~/components/text";
 import { Logo } from "~/logo";
 import { createUser, getUserByEmail } from "~/models/user.server";
+import { recordAuthEvent } from "~/request-metadata.server";
 import { createUserSession, getUserId } from "~/session.server";
 import { safeRedirect, validateEmail } from "~/utils";
 
@@ -53,6 +54,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 
   const user = await createUser(email, password);
+  await recordAuthEvent({ request, userId: user.id, kind: "signup" });
 
   return createUserSession({
     redirectTo,
