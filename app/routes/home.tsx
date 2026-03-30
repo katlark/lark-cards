@@ -1,17 +1,15 @@
 import {
   ArrowRightStartOnRectangleIcon,
-  ChevronDownIcon,
   Cog8ToothIcon,
   LightBulbIcon,
-  PlusIcon,
   ShieldCheckIcon,
+  WrenchScrewdriverIcon,
   UserIcon,
 } from "@heroicons/react/16/solid";
 import { InboxIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
-import { Form, type LoaderFunctionArgs } from "react-router";
+import { type LoaderFunctionArgs } from "react-router";
 
 import { Avatar } from "~/components/avatar";
-import { Button } from "~/components/button";
 import { Divider } from "~/components/divider";
 import {
   Dropdown,
@@ -27,24 +25,15 @@ import {
   Navbar,
   NavbarDivider,
   NavbarItem,
-  NavbarLabel,
   NavbarSection,
   NavbarSpacer,
 } from "~/components/navbar";
-import {
-  Sidebar,
-  SidebarBody,
-  SidebarHeader,
-  SidebarItem,
-  SidebarLabel,
-  SidebarSection,
-} from "~/components/sidebar";
+import { Sidebar, SidebarBody, SidebarItem, SidebarSection } from "~/components/sidebar";
 import { StackedLayout } from "~/components/stacked-layout";
-import { Text } from "~/components/text";
 import { Logo } from "~/logo";
 import { getDeckListItems } from "~/models/deck.server";
 import { requireUserId } from "~/session.server";
-import { useUser } from "~/utils";
+import { useIsAdmin } from "~/utils";
 
 export function meta() {
   return [
@@ -68,7 +57,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function Example() {
-  const user = useUser();
+  const isAdmin = useIsAdmin();
 
   return (
     <StackedLayout
@@ -116,6 +105,13 @@ export default function Example() {
                   <DropdownLabel>Share feedback</DropdownLabel>
                 </DropdownItem>
                 <DropdownDivider />
+                {isAdmin ? (
+                  <DropdownItem href="/admin">
+                    <WrenchScrewdriverIcon />
+                    <DropdownLabel>Admin</DropdownLabel>
+                  </DropdownItem>
+                ) : null}
+                {isAdmin ? <DropdownDivider /> : null}
 
                 <DropdownItem href="/logout">
                   <ArrowRightStartOnRectangleIcon />
@@ -135,6 +131,7 @@ export default function Example() {
                   {label}
                 </SidebarItem>
               ))}
+              {isAdmin ? <SidebarItem href="/admin">Admin</SidebarItem> : null}
             </SidebarSection>
           </SidebarBody>
         </Sidebar>

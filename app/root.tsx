@@ -11,6 +11,7 @@ import {
 import type { Route } from "./+types/root";
 
 import "./app.css";
+import { isAdminEmail } from "./admin.server";
 import { getUser } from "./session.server";
 
 export const links: Route.LinksFunction = () => [
@@ -27,7 +28,12 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  return { user: await getUser(request) };
+  const user = await getUser(request);
+
+  return {
+    user,
+    isAdmin: isAdminEmail(user?.email),
+  };
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
