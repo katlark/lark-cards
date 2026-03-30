@@ -74,3 +74,12 @@ export function useIsAdmin() {
 export function validateEmail(email: unknown): email is string {
   return typeof email === "string" && email.length > 3 && email.includes("@");
 }
+
+export function validateName(username: unknown): username is string {
+  return (
+    typeof username === "string" &&
+    username.length >= 3 &&
+    username.length <= 32 &&
+    /^[A-Za-z0-9_-]+$/.test(username)
+  );
+}

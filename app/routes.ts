@@ -10,4 +10,5 @@ export default [
   route("join", "routes/join.tsx"),
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.tsx"),
+  route("/users/:name", "routes/users/view.tsx"),
 ] satisfies RouteConfig;

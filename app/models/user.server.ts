@@ -14,11 +14,16 @@ export async function getUserByEmail(email: User["email"]) {
   return prisma.user.findUnique({ where: { email } });
 }
 
-export async function createUser(email: User["email"], password: string) {
+export async function getUserByName(name: User["name"]) {
+  return prisma.user.findUnique({ where: { name } });
+}
+
+export async function createUser(name: User["name"], email: User["email"], password: string) {
   const hashedPassword = await bcrypt.hash(password, 10);
 
   return prisma.user.create({
     data: {
+      name,
       email,
       password: {
         create: {
@@ -33,9 +38,11 @@ export async function deleteUserByEmail(email: User["email"]) {
   return prisma.user.delete({ where: { email } });
 }
 
-export async function verifyLogin(email: User["email"], password: Password["hash"]) {
-  const userWithPassword = await prisma.user.findUnique({
-    where: { email },
+export async function verifyLogin(identifier: string, password: Password["hash"]) {
+  const userWithPassword = await prisma.user.findFirst({
+    where: {
+      OR: [{ email: identifier }, { name: identifier }],
+    },
     include: {
       password: true,
     },

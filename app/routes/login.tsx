@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
-import { Form, Link, useActionData, useSearchParams, data, redirect } from "react-router";
+import { Form, useActionData, useSearchParams, data, redirect } from "react-router";
 
 import { AuthLayout } from "~/components/auth-layout";
 import { Button } from "~/components/button";
@@ -13,7 +13,7 @@ import { Logo } from "~/logo";
 import { verifyLogin } from "~/models/user.server";
 import { recordAuthEvent } from "~/request-metadata.server";
 import { createUserSession, getUserId } from "~/session.server";
-import { safeRedirect, validateEmail } from "~/utils";
+import { safeRedirect } from "~/utils";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const userId = await getUserId(request);
@@ -23,28 +23,40 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
-  const email = formData.get("email");
+  const identifier = formData.get("identifier");
   const password = formData.get("password");
   const redirectTo = safeRedirect(formData.get("redirectTo"), "/");
   const remember = formData.get("remember");
+  const fields = {
+    identifier: typeof identifier === "string" ? identifier : "",
+  };
 
-  if (!validateEmail(email)) {
-    return data({ errors: { email: "Email is invalid", password: null } }, { status: 400 });
+  if (typeof identifier !== "string" || identifier.length === 0) {
+    return data(
+      { fields, errors: { identifier: "Email or username is required", password: null } },
+      { status: 400 },
+    );
   }
 
   if (typeof password !== "string" || password.length === 0) {
-    return data({ errors: { email: null, password: "Password is required" } }, { status: 400 });
+    return data(
+      { fields, errors: { identifier: null, password: "Password is required" } },
+      { status: 400 },
+    );
   }
 
   if (password.length < 8) {
-    return data({ errors: { email: null, password: "Password is too short" } }, { status: 400 });
+    return data(
+      { fields, errors: { identifier: null, password: "Password is too short" } },
+      { status: 400 },
+    );
   }
 
-  const user = await verifyLogin(email, password);
+  const user = await verifyLogin(identifier, password);
 
   if (!user) {
     return data(
-      { errors: { email: "Invalid email or password", password: null } },
+      { fields, errors: { identifier: "Invalid email, username, or password", password: null } },
       { status: 400 },
     );
   }
@@ -65,12 +77,12 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/notes";
   const actionData = useActionData<typeof action>();
-  const emailRef = useRef<HTMLInputElement>(null);
+  const identifierRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (actionData?.errors?.email) {
-      emailRef.current?.focus();
+    if (actionData?.errors?.identifier) {
+      identifierRef.current?.focus();
     } else if (actionData?.errors?.password) {
       passwordRef.current?.focus();
     }
@@ -79,21 +91,22 @@ export default function Login() {
   return (
     <AuthLayout>
       <Form method="post" className="grid w-full max-w-sm grid-cols-1 gap-8">
-        <Logo className="h-6 text-zinc-950 dark:text-white forced-colors:text-[CanvasText]" />
+        <Logo className="h-10" />
 
         <Heading>Sign in to your account</Heading>
 
         <Field>
-          <Label>Email</Label>
+          <Label>Email or Username</Label>
           <Input
-            ref={emailRef}
+            ref={identifierRef}
             autoFocus={true}
-            type="email"
-            name="email"
-            invalid={actionData?.errors?.email ? true : undefined}
+            type="text"
+            name="identifier"
+            defaultValue={actionData?.fields?.identifier}
+            invalid={actionData?.errors?.identifier ? true : undefined}
           />
-          {actionData?.errors?.email ? (
-            <ErrorMessage>{actionData.errors.email}</ErrorMessage>
+          {actionData?.errors?.identifier ? (
+            <ErrorMessage>{actionData.errors.identifier}</ErrorMessage>
           ) : null}
         </Field>
 
@@ -125,7 +138,7 @@ export default function Login() {
 
         <input type="hidden" name="redirectTo" value={redirectTo} />
 
-        <Button type="submit" className="w-full">
+        <Button color="sky" type="submit" className="w-full">
           Login
         </Button>
 

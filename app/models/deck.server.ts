@@ -22,6 +22,15 @@ export function getDeckListItems({ userId }: { userId: User["id"] }) {
   });
 }
 
+export function getPublicDeckListItems({ userId }: { userId: User["id"] }) {
+  return prisma.deck.findMany({
+    where: { userId },
+    select: { id: true, title: true },
+    orderBy: { updatedAt: "desc" },
+    take: 12,
+  });
+}
+
 export function createDeck({
   title,
   userId,
