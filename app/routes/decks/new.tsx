@@ -121,7 +121,10 @@ export default function NewDeck() {
           const isLastCard = index === cardIds.length - 1;
 
           return (
-            <Fieldset key={cardId} className="rounded-lg border border-zinc-200 p-4">
+            <Fieldset
+              key={cardId}
+              className="rounded-lg border border-zinc-200 p-4 dark:border-white/10"
+            >
               <div className="mb-4 flex items-center justify-between gap-4">
                 <Legend>Card #{index + 1}</Legend>
                 <Button

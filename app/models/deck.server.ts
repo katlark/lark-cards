@@ -1,4 +1,5 @@
 import { prisma } from "~/db.server";
+import { fuzzysearch } from "~/fuzzy";
 
 import type { Card, User, Deck } from "../../generated/prisma/client";
 
@@ -73,5 +74,5 @@ export async function searchDecks({ query }: { query: string }) {
     orderBy: { updatedAt: "desc" },
   });
 
-  return decks.filter((deck) => deck.title.toLowerCase().includes(query.toLowerCase()));
+  return decks.filter((deck) => fuzzysearch(query.toLowerCase(), deck.title.toLowerCase()));
 }

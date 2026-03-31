@@ -30,6 +30,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       take: 10,
       select: {
         id: true,
+        name: true,
         email: true,
         createdAt: true,
         _count: { select: { decks: true } },
@@ -43,7 +44,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         title: true,
         createdAt: true,
         updatedAt: true,
-        user: { select: { email: true } },
+        user: { select: { name: true } },
       },
     }),
     prisma.authEvent.findMany({
@@ -54,7 +55,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         type: true,
         ipAddress: true,
         createdAt: true,
-        user: { select: { email: true } },
+        user: { select: { name: true } },
       },
     }),
   ]);
@@ -143,6 +144,7 @@ export default function AdminRoute({
             <TableHead>
               <TableRow>
                 <TableHeader>Email</TableHeader>
+                <TableHeader>Username</TableHeader>
                 <TableHeader>Decks</TableHeader>
                 <TableHeader>Joined</TableHeader>
               </TableRow>
@@ -151,6 +153,7 @@ export default function AdminRoute({
               {users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>{user.email}</TableCell>
+                  <TableCell>{user.name}</TableCell>
                   <TableCell>{user._count.decks}</TableCell>
                   <TableCell>{formatDate(user.createdAt)}</TableCell>
                 </TableRow>
@@ -181,7 +184,7 @@ export default function AdminRoute({
               {decks.map((deck) => (
                 <TableRow key={deck.id}>
                   <TableCell>{deck.title}</TableCell>
-                  <TableCell>{deck.user.email}</TableCell>
+                  <TableCell>{deck.user.name}</TableCell>
                   <TableCell>{formatDate(deck.createdAt)}</TableCell>
                   <TableCell>{formatDate(deck.updatedAt)}</TableCell>
                 </TableRow>
@@ -196,7 +199,7 @@ export default function AdminRoute({
           <div>
             <Subheading>Recent auth events</Subheading>
             <Text className="mt-1">
-              Recent sign-ins and sign-ups with country estimated from the stored client IP.
+              Recent logins and joins with country estimated from the stored client IP.
             </Text>
           </div>
         </div>
@@ -215,9 +218,9 @@ export default function AdminRoute({
               {authEvents.map((event) => (
                 <TableRow key={event.id}>
                   <TableCell>
-                    <Badge color={event.type === "signup" ? "emerald" : "sky"}>{event.type}</Badge>
+                    <Badge color={event.type === "join" ? "emerald" : "sky"}>{event.type}</Badge>
                   </TableCell>
-                  <TableCell>{event.user.email}</TableCell>
+                  <TableCell>{event.user.name}</TableCell>
                   <TableCell>
                     {event.countryCode ? (
                       <div className="flex items-center gap-2">

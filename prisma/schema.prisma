@@ -20,9 +20,24 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  authEvents AuthEvent[]
-  password   Password?
-  decks      Deck[]
+  authEvents  AuthEvent[]
+  password    Password?
+  decks       Deck[]
+  enrollments Enrollment[]
+}
+
+model AuthEvent {
+  id          String   @id @default(cuid())
+  type        String
+  ipAddress   String?
+  countryCode String?
+  createdAt   DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId String
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model Password {
@@ -39,9 +54,19 @@ model Deck {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId      String
+  cards       Card[]
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id     String @id @default(cuid())
   userId String
-  cards  Card[]
+  deckId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 }
 
 model Card {
@@ -54,18 +79,4 @@ model Card {
 
   deck   Deck   @relation(fields: [deckId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   deckId String
-}
-
-model AuthEvent {
-  id          String   @id @default(cuid())
-  type        String
-  ipAddress   String?
-  countryCode String?
-  createdAt   DateTime @default(now())
-
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  userId String
-
-  @@index([createdAt])
-  @@index([userId, createdAt])
 }
