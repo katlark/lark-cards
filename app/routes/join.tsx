@@ -8,9 +8,9 @@ import { ErrorMessage, Field, Label } from "~/components/fieldset";
 import { Heading } from "~/components/heading";
 import { Input } from "~/components/input";
 import { Code, Strong, Text, TextLink } from "~/components/text";
+import { recordAuthEvent } from "~/ip.server";
 import { Logo } from "~/logo";
 import { createUser, getUserByEmail, getUserByName } from "~/models/user.server";
-import { recordAuthEvent } from "~/request-metadata.server";
 import { createUserSession, getUserId } from "~/session.server";
 import { safeRedirect, validateEmail, validateName } from "~/utils";
 
@@ -100,7 +100,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const user = await createUser(name, email, password);
 
-  await recordAuthEvent({ request, userId: user.id, kind: "join" });
+  await recordAuthEvent({ request, userId: user.id, type: "signup" });
 
   return createUserSession({
     redirectTo,

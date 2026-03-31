@@ -12,9 +12,8 @@ import { Divider } from "~/components/divider";
 import { Heading, Subheading } from "~/components/heading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/table";
 import { Text } from "~/components/text";
-import { getCountryEmoji } from "~/country-emoji";
 import { prisma } from "~/db.server";
-import { getCountryInfoMap } from "~/ip-country.server";
+import { getCountryInfoMap } from "~/ip.server";
 
 export function meta() {
   return [{ title: "Admin | Lark Cards" }];
@@ -52,7 +51,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       take: 20,
       select: {
         id: true,
-        kind: true,
+        type: true,
         ipAddress: true,
         createdAt: true,
         user: { select: { email: true } },
@@ -74,6 +73,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       return {
         ...event,
         countryCode: country?.countryCode ?? null,
+        countryEmoji: country?.countryEmoji ?? null,
         countryName: country?.countryName ?? null,
       };
     }),
@@ -215,17 +215,14 @@ export default function AdminRoute({
               {authEvents.map((event) => (
                 <TableRow key={event.id}>
                   <TableCell>
-                    <Badge color={event.kind === "signup" ? "emerald" : "sky"}>
-                      {event.kind}
-                      {getCountryEmoji("GB")}
-                    </Badge>
+                    <Badge color={event.type === "signup" ? "emerald" : "sky"}>{event.type}</Badge>
                   </TableCell>
                   <TableCell>{event.user.email}</TableCell>
                   <TableCell>
                     {event.countryCode ? (
                       <div className="flex items-center gap-2">
                         <span aria-hidden="true" className="text-xl leading-none">
-                          {getCountryEmoji(event.countryCode) ?? "🏳️"}
+                          {event.countryEmoji ?? "🏳️"}
                         </span>
                         <span>{event.countryName ?? event.countryCode}</span>
                       </div>

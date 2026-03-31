@@ -10,17 +10,18 @@ const adapter = new PrismaBetterSqlite3({ url: connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function seed() {
-  const email = "rachel@remix.run";
+  const email = "me@here.com";
 
   // cleanup the existing database
   await prisma.user.delete({ where: { email } }).catch(() => {
     // no worries if it doesn't exist yet
   });
 
-  const hashedPassword = await bcrypt.hash("racheliscool", 10);
+  const hashedPassword = await bcrypt.hash("password", 10);
 
   const user = await prisma.user.create({
     data: {
+      name: "me",
       email,
       password: {
         create: {
