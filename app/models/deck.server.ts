@@ -66,3 +66,12 @@ export function deleteDeck({ id, userId }: Pick<Deck, "id"> & { userId: User["id
     where: { id, userId },
   });
 }
+
+export async function searchDecks({ query }: { query: string }) {
+  const decks = await prisma.deck.findMany({
+    select: { id: true, title: true, user: { select: { id: true, name: true } } },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return decks.filter((deck) => deck.title.toLowerCase().includes(query.toLowerCase()));
+}

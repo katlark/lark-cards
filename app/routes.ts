@@ -4,6 +4,7 @@ export default [
   index("routes/home.tsx"),
   route("admin", "routes/admin.tsx"),
   route("decks/new", "routes/decks/new.tsx"),
+  route("decks/search", "routes/decks/search.tsx"),
   route("decks/:deckId", "routes/decks/view.tsx"),
   route("healthcheck", "routes/healthcheck.tsx"),
 

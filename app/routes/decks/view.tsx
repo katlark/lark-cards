@@ -2,7 +2,12 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect, Form, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
 import invariant from "tiny-invariant";
 
+import { Button } from "~/components/button";
+import { Divider } from "~/components/divider";
+import { Heading } from "~/components/heading";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/table";
 import { deleteDeck, getDeck } from "~/models/deck.server";
+import { Layout } from "~/routes/layout";
 import { requireUserId } from "~/session.server";
 
 export const loader = async ({ params, request }: LoaderFunctionArgs) => {
@@ -29,42 +34,35 @@ export const action = async ({ params, request }: ActionFunctionArgs) => {
 
 export default function ViewDeck() {
   const data = useLoaderData<typeof loader>();
+  const { deck } = useLoaderData<typeof loader>();
 
   return (
-    <div>
-      <div className="mb-4 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
-        <div className="bg-white p-4 dark:bg-zinc-900">
-          <h3 className="text-2xl font-bold">{data.deck.title}</h3>
-        </div>
-      </div>
-
-      <hr className="my-4" />
+    <Layout>
+      <Heading>{deck.title}</Heading>
+      <Divider />
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeader />
+            <TableHeader>Term</TableHeader>
+            <TableHeader>Definition</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {deck.cards.map((card, index) => (
+            <TableRow key={card.id}>
+              <TableCell className="text-zinc-500">{index + 1}</TableCell>
+              <TableCell>{card.front}</TableCell>
+              <TableCell>{card.back}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
       <Form method="post">
-        <button
-          type="submit"
-          className="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 focus:bg-blue-400"
-        >
+        <Button type="submit" color="rose">
           Delete
-        </button>
+        </Button>
       </Form>
-    </div>
+    </Layout>
   );
-}
-
-export function ErrorBoundary() {
-  const error = useRouteError();
-
-  if (error instanceof Error) {
-    return <div>An unexpected error occurred: {error.message}</div>;
-  }
-
-  if (!isRouteErrorResponse(error)) {
-    return <h1>Unknown Error</h1>;
-  }
-
-  if (error.status === 404) {
-    return <div>Note not found</div>;
-  }
-
-  return <div>An unexpected error occurred: {error.statusText}</div>;
 }
