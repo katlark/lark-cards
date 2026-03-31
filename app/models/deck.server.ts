@@ -1,6 +1,6 @@
 import { prisma } from "~/db.server";
 
-import type { User, Deck } from "../../generated/prisma/client";
+import type { Card, User, Deck } from "../../generated/prisma/client";
 
 export function getDeck({
   id,
@@ -9,7 +9,14 @@ export function getDeck({
   userId: User["id"];
 }) {
   return prisma.deck.findFirst({
-    select: { id: true, title: true },
+    select: {
+      id: true,
+      title: true,
+      cards: {
+        select: { id: true, front: true, back: true },
+        orderBy: { createdAt: "asc" },
+      },
+    },
     where: { id, userId },
   });
 }
@@ -33,13 +40,18 @@ export function getPublicDeckListItems({ userId }: { userId: User["id"] }) {
 
 export function createDeck({
   title,
+  cards,
   userId,
 }: Pick<Deck, "title"> & {
+  cards: Array<Pick<Card, "front" | "back">>;
   userId: User["id"];
 }) {
   return prisma.deck.create({
     data: {
       title,
+      cards: {
+        create: cards,
+      },
       user: {
         connect: {
           id: userId,

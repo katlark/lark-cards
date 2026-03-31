@@ -70,7 +70,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Avatar src="/profile-photo.jpg" square />
               </DropdownButton>
               <DropdownMenu className="min-w-64" anchor="bottom end">
-                <DropdownItem href={`/${user.name}`}>
+                <DropdownItem href={`/users/${user.name}`}>
                   <UserIcon />
                   <DropdownLabel>My profile</DropdownLabel>
                 </DropdownItem>

@@ -1,7 +1,13 @@
-import { useEffect, useRef } from "react";
+import { PlusIcon, TrashIcon } from "@heroicons/react/16/solid";
+import { useEffect, useRef, useState } from "react";
 import { type ActionFunctionArgs, data, redirect, Form, useActionData } from "react-router";
 
+import { Button } from "~/components/button";
+import { ErrorMessage, Field, FieldGroup, Fieldset, Label, Legend } from "~/components/fieldset";
+import { Heading } from "~/components/heading";
+import { Input } from "~/components/input";
 import { createDeck } from "~/models/deck.server";
+import { Layout } from "~/routes/layout";
 import { requireUserId } from "~/session.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -9,89 +15,169 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const formData = await request.formData();
   const title = formData.get("title");
-  const body = formData.get("body");
+  const trimmedTitle = typeof title === "string" ? title.trim() : "";
 
-  if (typeof title !== "string" || title.length === 0) {
-    return data({ errors: { body: null, title: "Title is required" } }, { status: 400 });
+  if (trimmedTitle.length === 0) {
+    return data({ errors: { cards: null, title: "Title is required" } }, { status: 400 });
   }
 
-  if (typeof body !== "string" || body.length === 0) {
-    return data({ errors: { body: "Body is required", title: null } }, { status: 400 });
+  const cardsByIndex = new Map<number, { front?: string; back?: string }>();
+
+  for (const [key, value] of formData.entries()) {
+    const match = key.match(/^cards\[(\d+)\]\.(front|back)$/);
+
+    if (!match || typeof value !== "string") {
+      continue;
+    }
+
+    const index = Number(match[1]);
+    const field = match[2] as "front" | "back";
+    const card = cardsByIndex.get(index) ?? {};
+
+    card[field] = value.trim();
+    cardsByIndex.set(index, card);
   }
 
-  const note = await createDeck({ title, userId });
+  const cards = [...cardsByIndex.entries()]
+    .sort(([leftIndex], [rightIndex]) => leftIndex - rightIndex)
+    .map(([, card]) => ({
+      front: card.front ?? "",
+      back: card.back ?? "",
+    }));
 
-  return redirect(`/decks/${note.id}`);
+  if (
+    cards.length === 0 ||
+    cards.some((card) => card.front.length === 0 || card.back.length === 0)
+  ) {
+    return data(
+      { errors: { cards: "Each card needs both a front and back.", title: null } },
+      { status: 400 },
+    );
+  }
+
+  const deck = await createDeck({ title: trimmedTitle, cards, userId });
+
+  return redirect(`/decks/${deck.id}`);
 };
 
 export default function NewDeck() {
   const actionData = useActionData<typeof action>();
   const titleRef = useRef<HTMLInputElement>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const nextCardId = useRef(1);
+  const nextCardFrontRef = useRef<HTMLInputElement | null>(null);
+  const [cardIds, setCardIds] = useState([0]);
+  const [focusNextCard, setFocusNextCard] = useState(false);
 
   useEffect(() => {
     if (actionData?.errors?.title) {
       titleRef.current?.focus();
-    } else if (actionData?.errors?.body) {
-      bodyRef.current?.focus();
     }
   }, [actionData]);
 
+  useEffect(() => {
+    if (!focusNextCard) {
+      return;
+    }
+
+    nextCardFrontRef.current?.focus();
+    setFocusNextCard(false);
+  }, [cardIds, focusNextCard]);
+
+  const addCard = () => {
+    const cardId = nextCardId.current;
+    nextCardId.current += 1;
+    setCardIds((currentCardIds) => [...currentCardIds, cardId]);
+    setFocusNextCard(true);
+  };
+
+  const removeCard = (cardId: number) => {
+    setCardIds((currentCardIds) => {
+      if (currentCardIds.length === 1) {
+        return currentCardIds;
+      }
+
+      return currentCardIds.filter((currentCardId) => currentCardId !== cardId);
+    });
+  };
+
   return (
-    <Form
-      method="post"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-        width: "100%",
-      }}
-    >
-      <div>
-        <label className="flex w-full flex-col gap-1">
-          <span>Title: </span>
-          <input
+    <Layout>
+      <Form method="post" className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-8">
+        <Heading>Create Deck</Heading>
+        <Field>
+          <Label>Title</Label>
+          <Input
+            required
             ref={titleRef}
             name="title"
-            className="flex-1 rounded-md border-2 border-blue-500 px-3 text-lg leading-loose"
-            aria-invalid={actionData?.errors?.title ? true : undefined}
-            aria-errormessage={actionData?.errors?.title ? "title-error" : undefined}
+            invalid={actionData?.errors?.title ? true : undefined}
           />
-        </label>
-        {actionData?.errors?.title ? (
-          <div className="pt-1 text-red-700" id="title-error">
-            {actionData.errors.title}
-          </div>
-        ) : null}
-      </div>
+          {actionData?.errors?.title ? (
+            <ErrorMessage>{actionData.errors.title}</ErrorMessage>
+          ) : null}
+        </Field>
 
-      <div>
-        <label className="flex w-full flex-col gap-1">
-          <span>Body: </span>
-          <textarea
-            ref={bodyRef}
-            name="body"
-            rows={8}
-            className="w-full flex-1 rounded-md border-2 border-blue-500 px-3 py-2 text-lg leading-6"
-            aria-invalid={actionData?.errors?.body ? true : undefined}
-            aria-errormessage={actionData?.errors?.body ? "body-error" : undefined}
-          />
-        </label>
-        {actionData?.errors?.body ? (
-          <div className="pt-1 text-red-700" id="body-error">
-            {actionData.errors.body}
-          </div>
-        ) : null}
-      </div>
+        {cardIds.map((cardId, index) => {
+          const isLastCard = index === cardIds.length - 1;
 
-      <div className="text-right">
-        <button
-          type="submit"
-          className="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 focus:bg-blue-400"
-        >
+          return (
+            <Fieldset key={cardId} className="rounded-lg border border-zinc-200 p-4">
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <Legend>Card #{index + 1}</Legend>
+                <Button
+                  plain
+                  type="button"
+                  onClick={() => removeCard(cardId)}
+                  disabled={cardIds.length === 1}
+                >
+                  <TrashIcon />
+                  Remove
+                </Button>
+              </div>
+              <FieldGroup className="grid grid-cols-2 gap-x-4">
+                <Field>
+                  <Label>Front</Label>
+                  <Input
+                    required
+                    ref={isLastCard ? nextCardFrontRef : undefined}
+                    name={`cards[${index}].front`}
+                  />
+                </Field>
+                <Field>
+                  <Label>Back</Label>
+                  <Input
+                    required
+                    name={`cards[${index}].back`}
+                    onKeyDown={(event) => {
+                      if (!isLastCard || event.key !== "Tab" || event.shiftKey) {
+                        return;
+                      }
+
+                      event.preventDefault();
+                      addCard();
+                    }}
+                  />
+                </Field>
+              </FieldGroup>
+            </Fieldset>
+          );
+        })}
+
+        {actionData?.errors?.cards ? (
+          <p className="text-base/6 text-red-600 data-disabled:opacity-50 sm:text-sm/6 dark:text-red-500">
+            {actionData.errors.cards}
+          </p>
+        ) : null}
+
+        <Button outline type="button" onClick={addCard}>
+          <PlusIcon />
+          Add card
+        </Button>
+
+        <Button color="sky" type="submit">
           Save
-        </button>
-      </div>
-    </Form>
+        </Button>
+      </Form>
+    </Layout>
   );
 }
